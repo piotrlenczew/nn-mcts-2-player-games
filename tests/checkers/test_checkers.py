@@ -75,3 +75,15 @@ def test_queen_has_flying_capture_options():
     state = CheckersState(CheckersBoard(squares), CheckersPlayer.WHITE)
 
     assert game.get_moves(state) == ['22x33', '22x39', '22x44']
+
+
+def test_captured_piece_blocks_flying_queen_until_capture_sequence_ends():
+    game = Checkers()
+    squares = [CheckersPiece.EMPTY] * CheckersBoard.PLAYABLE_SQUARES
+    squares[22] = CheckersPiece.WHITE_QUEEN
+    squares[17] = CheckersPiece.BLACK
+    squares[28] = CheckersPiece.BLACK
+
+    state = CheckersState(CheckersBoard(squares), CheckersPlayer.WHITE)
+
+    assert game.get_moves(state) == ['22x11', '22x6', '22x0', '22x33', '22x39', '22x44']
