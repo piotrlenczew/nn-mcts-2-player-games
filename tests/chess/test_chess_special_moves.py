@@ -161,9 +161,15 @@ def test_en_passant_that_would_expose_own_king_is_rejected():
 
 
 def test_en_passant_target_set_after_double_push():
-    state = _state({"e2": ChessPiece.WHITE_PAWN})
+    state = _state({"e2": ChessPiece.WHITE_PAWN, "d4": ChessPiece.BLACK_PAWN})
     next_state = advance(state, "e2e4")
     assert next_state.en_passant == algebraic_to_index("e3")
+
+
+def test_en_passant_target_not_set_when_no_pawn_could_capture():
+    state = _state({"e2": ChessPiece.WHITE_PAWN, "d5": ChessPiece.BLACK_PAWN})
+    next_state = advance(state, "e2e4")
+    assert next_state.en_passant is None
 
 
 def test_en_passant_target_cleared_after_non_double_push_move():

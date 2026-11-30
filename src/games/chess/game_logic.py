@@ -393,8 +393,21 @@ def _new_en_passant_target(board_before: ChessBoard, from_square: int, to_square
     # If double move of a pawn
     is_pawn = moving_piece in (ChessPiece.WHITE_PAWN, ChessPiece.BLACK_PAWN)
     if is_pawn and abs(to_square - from_square) == 2 * BOARD_SIZE:  # Double push distance
-        return (from_square + to_square) // 2
+        # FIDE 9.2.3.1 only counts en-passant possibility when a pawn could really capture there,
+        # thus a state where there is no possibility to capture should be identical to one without en-passant
+        if _enemy_pawn_beside(board_before, moving_piece, to_square):
+            return (from_square + to_square) // 2
     return None
+
+
+def _enemy_pawn_beside(board: ChessBoard, pawn: ChessPiece, square: int) -> bool:
+    enemy_pawn = ChessPiece.BLACK_PAWN if pawn == ChessPiece.WHITE_PAWN else ChessPiece.WHITE_PAWN
+    row, col = square_row_col(square)
+    return any(
+        board.get_piece(square_index(row, col + d_col)) == enemy_pawn
+        for d_col in (-1, 1)
+        if 0 <= col + d_col < BOARD_SIZE
+    )
 
 
 def _next_halfmove_clock(board_before: ChessBoard, from_square: int, to_square: int, current_clock: int) -> int:
