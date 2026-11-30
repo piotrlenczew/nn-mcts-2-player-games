@@ -21,8 +21,8 @@ class ModelWrapper:
         if not os.path.exists(path):
             return None
         print(f"Loading existing model from {path} on {device}...")
-        state_dict, net_config = unpack_checkpoint(torch.load(path, map_location=device, weights_only=True))
-        net = build_net(encoder, net_config, device)
+        state_dict, net_config = _unpack_checkpoint(torch.load(path, map_location=device, weights_only=True))
+        net = _build_net(encoder, net_config, device)
         try:
             net.load_state_dict(state_dict)
         except RuntimeError as exc:
@@ -35,7 +35,7 @@ class ModelWrapper:
     ) -> "ModelWrapper":
         model = ModelWrapper.load(path, encoder, device)
         if model is None:
-            return ModelWrapper(build_net(encoder, net_config or NetConfig(), device), encoder, device)
+            return ModelWrapper(_build_net(encoder, net_config or NetConfig(), device), encoder, device)
         loaded_config = model.model.net_config
         if net_config is not None and loaded_config != net_config:
             raise ValueError(
@@ -47,7 +47,7 @@ class ModelWrapper:
         project_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
         model_path = os.path.join(project_path, path)
         net = self.model.module if hasattr(self.model, "module") else self.model
-        torch.save(pack_checkpoint(net.state_dict(), net.net_config), model_path)
+        torch.save(_pack_checkpoint(net.state_dict(), net.net_config), model_path)
 
     def predict(self, game_state: GameState):
         state_tensor = self.encoder.encode(game_state)
@@ -61,7 +61,7 @@ class ModelWrapper:
         return policy_probs, value
 
 
-def build_net(encoder: StateEncoder, net_config: NetConfig, device: str = "cpu") -> GameNet:
+def _build_net(encoder: StateEncoder, net_config: NetConfig, device: str = "cpu") -> GameNet:
     return GameNet(
         board_rows=encoder.board_rows,
         board_cols=encoder.board_cols,
@@ -71,9 +71,9 @@ def build_net(encoder: StateEncoder, net_config: NetConfig, device: str = "cpu")
     ).to(device)
 
 
-def pack_checkpoint(state_dict: dict, net_config: NetConfig) -> dict:
+def _pack_checkpoint(state_dict: dict, net_config: NetConfig) -> dict:
     return {NET_CONFIG_KEY: asdict(net_config), STATE_DICT_KEY: state_dict}
 
 
-def unpack_checkpoint(checkpoint: dict) -> tuple[dict, NetConfig]:
+def _unpack_checkpoint(checkpoint: dict) -> tuple[dict, NetConfig]:
     return checkpoint[STATE_DICT_KEY], NetConfig(**checkpoint[NET_CONFIG_KEY])
