@@ -1,5 +1,12 @@
+from dataclasses import dataclass
 import torch.nn as nn
 import torch.nn.functional as F
+
+
+@dataclass(frozen=True)
+class NetConfig:
+    num_res_blocks: int = 4
+    num_hidden: int = 64
 
 
 class ResBlock(nn.Module):
@@ -20,11 +27,17 @@ class ResBlock(nn.Module):
 
 
 class GameNet(nn.Module):
-    def __init__(self, board_rows, board_cols, action_size, num_res_blocks=4, num_hidden=64, in_channels=5):
+    def __init__(
+        self, board_rows: int, board_cols: int, action_size: int, in_channels: int,
+        net_config: NetConfig | None = None,
+    ):
         super().__init__()
         self.board_rows = board_rows
         self.board_cols = board_cols
         self.action_size = action_size
+        self.net_config = net_config or NetConfig()
+        num_res_blocks = self.net_config.num_res_blocks
+        num_hidden = self.net_config.num_hidden
 
         self.start_block = nn.Sequential(
             nn.Conv2d(in_channels=in_channels, out_channels=num_hidden, kernel_size=3, padding=1),
