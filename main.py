@@ -8,6 +8,7 @@ from src.core import ModelWrapper, Gamemode, GameLoop, MCTSTree
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--game", choices=GAMES.keys(), default="checkers")
+    parser.add_argument("--model", default=None, help="checkpoint path (default: the game's model file)")
     return parser.parse_args()
 
 
@@ -17,7 +18,7 @@ if __name__ == "__main__":
 
     WIDTH = 1920
     HEIGHT = 850  # 1080
-    MODEL_PATH = os.path.join("src", "core", "models", entry["model_file"])
+    MODEL_PATH = args.model or os.path.join("src", "core", "models", entry["model_file"])
 
     game = entry["simulation"]()
     ui = entry["ui"](WIDTH, HEIGHT)

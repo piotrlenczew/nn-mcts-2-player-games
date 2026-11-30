@@ -12,4 +12,4 @@
 module load Miniconda3/4.9.2
 eval "$(conda shell.bash hook)"
 source activate /net/tscratch/people/$USER/env_checkers
-torchrun --nproc_per_node=4 train.py
+torchrun --nproc_per_node=4 train.py --game "${1:-checkers}"

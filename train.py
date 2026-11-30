@@ -5,26 +5,11 @@ import torch
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from src.core.models.wrapper import ModelWrapper
-from src.core.training.trainer import Trainer, TrainerConfig
+from src.core.training.trainer import Trainer
 from src.games import GAMES
+from configs import GAME_CONFIGS
 import numpy as np
 from datetime import timedelta
-
-
-CONFIG = TrainerConfig(
-    episodes=100,
-    mcts_time=0.8,
-    batch_size=32,
-    iterations=50,
-    epochs=5,
-    num_batches=10,
-    max_moves=150,
-    explore_rate=1.41,
-    learning_rate=0.0001,
-    weight_decay=1e-4,
-    buffer_size=50000,
-    temperature=0.7
-)
 
 
 def setup_distributed():
@@ -59,6 +44,7 @@ def setup_distributed():
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--game", choices=GAMES.keys(), default="checkers")
+    parser.add_argument("--model", default=None, help="checkpoint path (default: the game's model file)")
     return parser.parse_args()
 
 
@@ -71,12 +57,13 @@ if __name__ == "__main__":
 
     args = parse_args()
     entry = GAMES[args.game]
+    config = GAME_CONFIGS[args.game]
     game = entry["simulation"]()
-    model_path = os.path.join(
+    model_path = args.model or os.path.join(
         os.path.dirname(os.path.abspath(__file__)),
         "src", "core", "models", entry["model_file"],
     )
-    model = ModelWrapper.load_or_new(model_path, game.encoder, device=device)
+    model = ModelWrapper.load_or_new(model_path, game.encoder, config.net, device=device)
     if torch.cuda.is_available() and world_size > 1:
         model.model = DDP(model.model, device_ids=[local_rank])
 
@@ -87,7 +74,7 @@ if __name__ == "__main__":
         game=game,
         model=model,
         model_path=model_path,
-        config=CONFIG,
+        config=config.trainer,
         device=device,
         rank=rank,
         world_size=world_size
