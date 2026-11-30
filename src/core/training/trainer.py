@@ -2,8 +2,9 @@ import torch
 import torch.optim as optim
 import torch.nn.functional as F
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import torch.distributed as dist
+from datetime import datetime
 from ..interfaces import GameSimulation
 from ..mcts.mcts_tree import MCTSTree
 from ..models.wrapper import ModelWrapper
@@ -39,6 +40,7 @@ class Trainer:
         self.device = device
         self.rank = rank
         self.world_size = world_size
+        self.run_started = datetime.now().isoformat(timespec="seconds")
         self.buffer = ReplayBuffer(max_size=config.buffer_size)
         self.optimizer = optim.Adam(
             self.model.model.parameters(),
@@ -58,7 +60,7 @@ class Trainer:
             if len(self.buffer) > self.config.batch_size:
                 self._training_phase()
                 if self.rank == 0:
-                    self._save_model()
+                    self._save_model(iteration)
             if dist.is_initialized():
                 dist.barrier()
 
@@ -140,5 +142,9 @@ class Trainer:
         self.optimizer.step()
         return total_loss
 
-    def _save_model(self) -> None:
-        self.model.save(self.model_path)
+    def _save_model(self, iteration: int) -> None:
+        self.model.save(self.model_path, {
+            "started": self.run_started,
+            "trainer_config": asdict(self.config),
+            "iterations_completed": iteration,
+        })
