@@ -80,6 +80,18 @@ def test_repeated_king_shuffle_ends_in_threefold_repetition_draw():
     assert game.reward(state, ChessPlayer.WHITE) == 0
 
 
+def test_position_played_from_counts_towards_threefold_repetition():
+    game = Chess()
+    state = game.get_starting_state()
+    moves = ["g1f3", "g8f6", "f3g1", "f6g8"] * 2
+    for move in moves[:-1]:
+        state = game.make_move(state, move)
+        assert game.is_terminal(state) is False
+    state = game.make_move(state, moves[-1])
+    assert game.is_terminal(state) is True
+    assert game.reward(state, ChessPlayer.WHITE) == 0
+
+
 def test_king_vs_king_is_insufficient_material():
     state = _state({"a1": ChessPiece.WHITE_KING, "h8": ChessPiece.BLACK_KING})
     game = Chess()

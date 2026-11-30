@@ -75,7 +75,7 @@ class ChessState(GameState):
                     squares[square_index(row, col)] = PIECE_FROM_FEN_LETTER[char]
                     col += 1
 
-        return cls(
+        state = cls(
             board=ChessBoard(squares),
             active_player=ChessPlayer.WHITE if active_color == "w" else ChessPlayer.BLACK,
             castle_white_kingside="K" in castling,
@@ -87,6 +87,9 @@ class ChessState(GameState):
             fullmove_number=int(fullmove_number),
             position_history=[],
         )
+        # the position played from counts as its own first occurrence for threefold repetition
+        state.position_history = [state.zobrist_hash()]
+        return state
 
     def to_fen(self) -> str:
         rows = []
